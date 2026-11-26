@@ -510,8 +510,9 @@ Rows are in the lab's order; 14 and 15 are not git scenarios and are not in the 
   section 7 with its own code and compares with the tables of sections 6 and 7, read from this
   file: a scenario of section 7 that the suite does not build fails it. It never uses the lab's
   functions: this contract and the lab were written together, so their agreement validates the
-  lab, not either of them independently. CI runs the suite on Ubuntu and macOS (two git
-  versions). The CLI's release is blocked until that job passes on `main`. Section 11 is tested by Planish's
+  lab, not either of them independently. CI runs the suite on Ubuntu and macOS with the
+  runners' git (2.56.1 on both, 26 Nov 2026), and in a Debian 12 container with git 2.39, on
+  which scenario 20 depends on the rule of section 4.2. The CLI's release is blocked until that job passes on `main`. Section 11 is tested by Planish's
   own test suite, not by the lab.
 - A rule is tested by a scenario that fails without it, checked by running the lab on a copy with
   the rule removed (audits of 25 and 26 Nov 2026):
