@@ -101,7 +101,9 @@ commits exist, stored by Planish with the algorithm version and the git version 
 0. **Environment.** Every git command of sections 3 and 4 runs with `GIT_CONFIG_NOSYSTEM=1`,
    `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_NO_REPLACE_OBJECTS=1`, `GIT_GRAFT_FILE=/dev/null` (replace refs
    and grafts rewrite history without making the clone shallow: 26c, 26d), `GIT_TERMINAL_PROMPT=0`,
-   `GIT_EXTERNAL_DIFF` and `GIT_DIFF_OPTS` unset, and `-c core.quotePath=true`. The repository's own
+   `GIT_EXTERNAL_DIFF` and `GIT_DIFF_OPTS` unset, `-c core.quotePath=true`, and `-c
+   advice.graftFileDeprecated=false` (the graft file setting otherwise writes a deprecation notice
+   on standard error, which section 4.2 reads as an error). The repository's own
    config cannot be switched off this way, so every diff is plumbing with each option that changes
    its text given explicitly. Below, `DIFF` stands for:
    ```
@@ -167,7 +169,8 @@ content refused, a net-empty whole change refused. Scenario 0 pins the patch-id 
 computes another value fails the lab. Any change to
 these commands is a new version; results keep the version they were computed with. (`v1` used
 porcelain commands; it was never stored. `v2` was amended on 26 Nov 2026, before any fingerprint
-was stored: no id changed, only a net-empty whole change is now refused.) Zero context is required: with git's default three
+was stored: no id changed; a net-empty whole change is now refused and the graft advice is
+silenced.) Zero context is required: with git's default three
 lines, unrelated work next to the fix changes the patch-id (36).
 
 ## 4. The checks against a target revision `T`
@@ -185,8 +188,9 @@ Every git command's exit status is checked: a status other than the documented o
      shallow history` (12, 12b); the shallow state unreadable, `impossible: git error` (37c).
    - `git cat-file -e T^{commit}` succeeds, else `impossible: target unknown` (34).
 2. **History**: for each `Ci`, `git cat-file -e Ci^{commit}` (fails: `impossible: commit
-   unknown`), then `git merge-base --is-ancestor Ci T`: exit 0 is yes, exit 1 is no, anything else
-   is `impossible: git error`. All yes: `verified`; some: `partial`; none: `not ancestor`. A git
+   unknown`), then `git merge-base --is-ancestor Ci T`: exit 0 is yes, exit 1 with nothing on
+   standard error is no, anything else is `impossible: git error`. Git 2.39 exits 1 when the walk
+   cannot read an object, writing the error on standard error (20, on that version). All yes: `verified`; some: `partial`; none: `not ancestor`. A git
    error wins over an unknown commit.
 3. **Fingerprint state**: none stored, patch and revert `impossible: no fingerprint`; another
    algorithm version, `impossible: algorithm version` (33); a merge commit in the association,
@@ -497,7 +501,8 @@ Rows are in the lab's order; 14 and 15 are not git scenarios and are not in the 
   non-empty one and never deletes a directory it did not create), compares with section 7, and
   checks the rules of section 6 on its rule-case tables, read from this contract. Exit status: 0 all scenarios match, 1 one or
   more differ, 2 bad arguments or non-empty directory, 3 the lab stopped before its summary line
-  (never 0). Runs with the bash 3.2 shipped by macOS.
+  (never 0). Runs with the bash 3.2 shipped by macOS (git 2.50) and with bash 5 on Debian 12
+  (git 2.39).
 - The lab builds its scenarios without the user's or the system's git config and with fixed commit
   dates: two runs print the same table, SHAs included, inside or outside another git repository.
 - The lab is the **reference implementation** of sections 3 and 4, not the CLI. The CLI does not
@@ -541,6 +546,8 @@ Rows are in the lab's order; 14 and 15 are not git scenarios and are not in the 
   | no `pipefail` on the index | 20 |
   | duplicates kept after resolving | 24 |
   | no association counted as met | rule cases "No association" |
+  | exit 1 of `--is-ancestor` read as "no" despite an error on standard error | 20, on git 2.39 (git 2.50 exits 128 there) |
+  | graft advice not silenced (every "no" of section 4.2 becomes an error) | every scenario whose history is `not ancestor` or `partial` |
 
   Not caught by a scenario, kept from reading the code:
   - the completion flag (checked by hand: a copy with an injected crash exits 3, without the flag
@@ -552,7 +559,7 @@ Rows are in the lab's order; 14 and 15 are not git scenarios and are not in the 
     are `impossible`), a whole-change error other than an empty change (the per-commit ids from the
     same objects have already succeeded), and the `--perf` argument check;
   - the environment variables of section 3.0 other than the two above, and the `DIFF` options
-    other than `-U0` and `--text`: git 2.50's plumbing already ignores the configs
+    other than `-U0` and `--text`: the plumbing of git 2.39 and 2.50 already ignores the configs
     they guard against, and the lab exports `GIT_CONFIG_NOSYSTEM` and `GIT_CONFIG_GLOBAL` itself.
     They pin the result against other git versions.
 - A new scenario is added to the lab and to section 7 before any rule changes. Expected results are
