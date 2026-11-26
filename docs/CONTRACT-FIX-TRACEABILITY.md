@@ -269,6 +269,7 @@ compared, the algorithm version, the CLI version, the git version and the time.
 | Two or more associations, logic not declared | report result `undetermined: logic not declared` | rule cases |
 | No association | report result `undetermined: no change associated` | rule cases |
 | Association not checked against the deployment (section 11.4) | association result `undetermined: not checked yet` | Planish tests |
+| No deployment received yet for the report's environment | report result `undetermined: no deployment` | Planish tests |
 | The deployment has no revision for the association's repository | association result `undetermined: repository not deployed` | Planish tests |
 | Deployment environment not declared | the deployment is refused; nothing is checked | Planish tests |
 | Deployment sent again with the same delivery id and the same content | ignored: no new deployment, the latest one does not change | Planish tests |
