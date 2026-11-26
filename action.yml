@@ -1,0 +1,51 @@
+name: Planish deploy
+description: Tell Planish what this job deployed, and check the fixes of its reports against it.
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  environment:
+    description: Environment deployed to, as declared in Planish.
+    required: true
+  repository:
+    description: Repository name as declared in Planish.
+    default: ${{ github.event.repository.name }}
+  revision:
+    description: Commit deployed.
+    default: ${{ github.sha }}
+  delivery-id:
+    description: Unique per deployment attempt; sending the same one again changes nothing.
+    default: ${{ github.run_id }}-${{ github.run_attempt }}
+  clone:
+    description: Directory of a full clone of the repository (checkout with fetch-depth 0).
+    default: .
+  version:
+    description: CLI version, latest or vX.Y.Z.
+    default: latest
+  strict:
+    description: Fail the job when Planish cannot be reached or refuses. By default only warn.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install planish
+      shell: bash
+      run: sh "$GITHUB_ACTION_PATH/install.sh" "$VERSION" "$RUNNER_TEMP/planish-bin" && echo "$RUNNER_TEMP/planish-bin" >> "$GITHUB_PATH"
+      env:
+        VERSION: ${{ inputs.version }}
+    - name: Planish deploy
+      shell: bash
+      run: |
+        args=(deploy --environment "$ENVIRONMENT" --delivery-id "$DELIVERY_ID" --revision "$REPOSITORY=$REVISION" --clone "$REPOSITORY=$CLONE"
+              --ci-provider github --pipeline "$GITHUB_WORKFLOW" --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+        if [ "$STRICT" = "true" ]; then args+=(--strict); fi
+        planish "${args[@]}"
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+        REPOSITORY: ${{ inputs.repository }}
+        REVISION: ${{ inputs.revision }}
+        DELIVERY_ID: ${{ inputs.delivery-id }}
+        CLONE: ${{ inputs.clone }}
+        STRICT: ${{ inputs.strict }}

@@ -1,0 +1,56 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cli:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.mod
+      - run: test -z "$(gofmt -l cli)"
+      - run: go vet ./... && go test -count=1 ./...
+        working-directory: cli
+
+  install:
+    # install.sh and the Action against a release built here and served locally.
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PLANISH_DOWNLOAD_URL: http://127.0.0.1:8765
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.mod
+      - run: |
+          sh build.sh 0.0.0-test site/download/v0.0.0-test
+          mkdir -p site/latest && cp -R site/download/v0.0.0-test site/latest/download
+          (cd site && python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1
+      - run: sh install.sh v0.0.0-test "$RUNNER_TEMP/bin" && test "$("$RUNNER_TEMP/bin/planish" version)" = 0.0.0-test
+      - name: A tampered archive is refused
+        run: |
+          for f in site/latest/download/planish_*.tar.gz; do printf x >> "$f"; done
+          ! sh install.sh latest "$RUNNER_TEMP/bad"
+      - name: The Action reports to an unreachable server without failing the job
+        uses: ./
+        with:
+          environment: staging
+          version: v0.0.0-test
+        env:
+          PLANISH_URL: http://127.0.0.1:9
+          PLANISH_CI_KEY: test-key
