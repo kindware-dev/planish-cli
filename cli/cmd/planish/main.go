@@ -2,9 +2,11 @@
 //
 //	planish fingerprint [--repo DIR] COMMIT...
 //	planish check [--repo DIR] --target REV (--fingerprint FILE | --commits C1,C2...)
+//	planish deploy --environment ENV --delivery-id ID --revision REPO=SHA... [--clone REPO=DIR...] [--strict]
 //
 // Output is JSON on standard output. Exit status: 0 computed (an "impossible" result included),
-// 1 fingerprint refused, 2 bad arguments or unreadable fingerprint file.
+// 1 fingerprint refused or, with --strict, Planish unreachable or refusing, 2 bad arguments.
+// The server comes from --server or PLANISH_URL; credentials only from the environment.
 package main
 
 import (
@@ -29,6 +31,7 @@ func usage(stderr io.Writer, msg string) int {
 	fmt.Fprintln(stderr, msg)
 	fmt.Fprintln(stderr, "usage: planish fingerprint [--repo DIR] COMMIT...")
 	fmt.Fprintln(stderr, "       planish check [--repo DIR] --target REV (--fingerprint FILE | --commits C1,C2...)")
+	fmt.Fprintln(stderr, "       planish deploy --environment ENV --delivery-id ID --revision REPO=SHA... [--clone REPO=DIR...] [--strict]")
 	return 2
 }
 
@@ -50,6 +53,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return fingerprint(args[1:], stdout, stderr)
 	case "check":
 		return check(args[1:], stdout, stderr)
+	case "deploy":
+		return deploy(args[1:], stdout, stderr)
 	}
 	return usage(stderr, "unknown command "+args[0])
 }
