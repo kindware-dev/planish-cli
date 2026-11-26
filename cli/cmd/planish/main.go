@@ -3,6 +3,8 @@
 //	planish fingerprint [--repo DIR] COMMIT...
 //	planish check [--repo DIR] --target REV (--fingerprint FILE | --commits C1,C2...)
 //	planish deploy --environment ENV --delivery-id ID --revision REPO=SHA... [--clone REPO=DIR...] [--strict]
+//	planish link --app WORKSPACE/APP --repository REPO [--repo DIR] REPORT COMMIT|RANGE...
+//	planish status --app WORKSPACE/APP REPORT
 //
 // Output is JSON on standard output. Exit status: 0 computed (an "impossible" result included),
 // 1 fingerprint refused or, with --strict, Planish unreachable or refusing, 2 bad arguments.
@@ -32,6 +34,8 @@ func usage(stderr io.Writer, msg string) int {
 	fmt.Fprintln(stderr, "usage: planish fingerprint [--repo DIR] COMMIT...")
 	fmt.Fprintln(stderr, "       planish check [--repo DIR] --target REV (--fingerprint FILE | --commits C1,C2...)")
 	fmt.Fprintln(stderr, "       planish deploy --environment ENV --delivery-id ID --revision REPO=SHA... [--clone REPO=DIR...] [--strict]")
+	fmt.Fprintln(stderr, "       planish link --app WORKSPACE/APP --repository REPO [--repo DIR] REPORT COMMIT|RANGE...")
+	fmt.Fprintln(stderr, "       planish status --app WORKSPACE/APP REPORT")
 	return 2
 }
 
@@ -55,6 +59,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return check(args[1:], stdout, stderr)
 	case "deploy":
 		return deploy(args[1:], stdout, stderr)
+	case "link":
+		return link(args[1:], stdout, stderr)
+	case "status":
+		return status(args[1:], stdout, stderr)
 	}
 	return usage(stderr, "unknown command "+args[0])
 }
