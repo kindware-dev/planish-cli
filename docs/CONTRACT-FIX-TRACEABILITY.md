@@ -299,6 +299,45 @@ with a Trace that is not met, which then decides the result.
 | `any suffices` | at least one met | every association not met | none met, at least one undetermined |
 | not declared (two or more) | | | always (`logic not declared`) |
 
+**Rule cases.** Every implementation of these rules (the lab, the CLI, Planish) reads and passes
+these two tables; a rule changes here first.
+
+| Case | History | Patch | Revert | Association |
+|---|---|---|---|---|
+| Merge, no revert (2) | verified | original found | none detected in analysed history | met |
+| Squash (3) | not ancestor | complete, other identity | none detected in analysed history | met |
+| Partial cherry-pick (6) | not ancestor | partial | none detected in analysed history | not met |
+| Partial history, partial patch | partial | partial | none detected in analysed history | not met |
+| Full revert (7) | verified | original found | full revert detected | not met |
+| Partial revert (10b) | verified | original found | partial revert detected | not met |
+| Reintroduced (16) | verified | original found | revert detected, then reintroduced | met |
+| Concurrent (18) | verified | original found | impossible: concurrent apply and revert | undetermined |
+| Manual undo, other text (10c): conditions met, fix gone | verified | original found | none detected in analysed history | met |
+| Inverse without application (23) | not ancestor | none | inverse without application | not met |
+| Inverse without application, commit unknown | impossible: commit unknown | partial | inverse without application | undetermined |
+| No fingerprint (22c) | verified | impossible: no fingerprint | impossible: no fingerprint | undetermined |
+| Commit unknown, patch none | impossible: commit unknown | none | none detected in analysed history | undetermined |
+| Shallow (12) | impossible: shallow history | impossible: shallow history | impossible: shallow history | undetermined |
+| Wrong repository (25b) | impossible: wrong repository | impossible: wrong repository | impossible: wrong repository | undetermined |
+| Whitespace-only fix (27) | verified | original found | impossible: change identical to its inverse | undetermined |
+| Duplicate patch-id (39b) | verified | original found | impossible: duplicate patch-id in association | undetermined |
+| Duplicate patch-id, trace not met (39a) | not ancestor | partial | impossible: duplicate patch-id in association | not met |
+| Concurrent, trace not met | not ancestor | partial | impossible: concurrent apply and revert | not met |
+| Fingerprint mismatch (32) | verified | impossible: fingerprint mismatch | impossible: fingerprint mismatch | undetermined |
+
+| Case | Logic | Associations | Report |
+|---|---|---|---|
+| AND: met + undetermined | all | met, undetermined | undetermined |
+| AND: met + not met + undetermined | all | met, not met, undetermined | not met |
+| AND: met + met | all | met, met | met |
+| OR: not met + undetermined | any | not met, undetermined | undetermined |
+| OR: not met + met | any | not met, met | met |
+| OR: not met + not met | any | not met, not met | not met |
+| Two associations, logic not declared | not declared | met, met | undetermined: logic not declared |
+| Single association, no logic needed | not declared | met | met |
+| No association, AND | all | none | undetermined: no change associated |
+| No association, OR | any | none | undetermined: no change associated |
+
 **Suggesting to ask the tester to check again.** Planish shows the suggestion (it never sends
 anything in V1) when all hold:
 
@@ -456,7 +495,7 @@ Rows are in the lab's order; 14 and 15 are not git scenarios and are not in the 
 - `docs/lab/fix-traceability-lab.sh` builds every scenario of section 7 except 14 and 15 from
   scratch in a temporary directory (or in a new or empty directory given to it: it refuses a
   non-empty one and never deletes a directory it did not create), compares with section 7, and
-  checks the rules of section 6 on a table of cases. Exit status: 0 all scenarios match, 1 one or
+  checks the rules of section 6 on its rule-case tables, read from this contract. Exit status: 0 all scenarios match, 1 one or
   more differ, 2 bad arguments or non-empty directory, 3 the lab stopped before its summary line
   (never 0). Runs with the bash 3.2 shipped by macOS.
 - The lab builds its scenarios without the user's or the system's git config and with fixed commit
