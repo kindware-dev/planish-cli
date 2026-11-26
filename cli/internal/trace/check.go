@@ -10,7 +10,7 @@ import (
 	"github.com/kindware-dev/planish-cli/cli/internal/git"
 )
 
-// Result values used by the rules of section 6.
+// Result values used by the evaluation rules.
 const (
 	Verified           = "verified"
 	Partial            = "partial"
@@ -136,7 +136,7 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// Check runs section 4 in the clone at dir against target. fp is nil when no fingerprint is
+// Check runs the three checks in the clone at dir against target. fp is nil when no fingerprint is
 // stored; commits then gives the association's commits for the history check.
 func Check(dir string, fp *Fingerprint, commits []string, target string) Result {
 	res := Result{Target: target, CheckedAt: time.Now().UTC().Format(time.RFC3339)}
@@ -209,7 +209,7 @@ func Check(dir string, fp *Fingerprint, commits []string, target string) Result 
 		return both(MergeInAssociation)
 	}
 
-	// Consistency (4.5): every commit present, and the whole change when all are.
+	// Consistency: every commit present, and the whole change when all are.
 	empty, err := emptyTree(dir)
 	if err != nil {
 		return both(GitError)
@@ -246,7 +246,7 @@ func Check(dir string, fp *Fingerprint, commits []string, target string) Result 
 		}
 	}
 
-	// Index (4.4): (patch-id, commit) of every non-merge commit reachable from the target.
+	// Index: (patch-id, commit) of every non-merge commit reachable from the target.
 	out, err := git.Pipeline(dir,
 		[]string{"rev-list", "--no-merges", target},
 		append(append([]string{}, git.Diff...), "--stdin", "--root", "--format=commit %H"),
@@ -269,7 +269,7 @@ func Check(dir string, fp *Fingerprint, commits []string, target string) Result 
 		return index[id]
 	}
 
-	// Patch (4.6): a patch-id carried by k associated commits needs k distinct occurrences.
+	// Patch: a patch-id carried by k associated commits needs k distinct occurrences.
 	n := len(fp.Commits)
 	var pids, rids []string
 	for _, c := range fp.Commits {
@@ -305,7 +305,7 @@ func Check(dir string, fp *Fingerprint, commits []string, target string) Result 
 		res.Patch = None
 	}
 
-	// Revert (4.7).
+	// Revert: per commit, the latest of its applications and inverses.
 	selfInverse := fp.ChangePatchID != "" && fp.ChangePatchID == fp.ChangeRevertID
 	duplicate := n > 1 && (duplicated(append(pids, fp.ChangePatchID)) || duplicated(append(rids, fp.ChangeRevertID)))
 	reverted, reintroduced, orphan := 0, 0, 0

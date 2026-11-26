@@ -12,8 +12,8 @@ import (
 	"github.com/kindware-dev/planish-cli/cli/internal/contract"
 )
 
-// lab builds the repositories of section 7 with its own git commands and records what Compute and
-// Check return; the test then compares every record with the contract's table.
+// lab builds the repositories of the contract's scenario table with its own git commands and records
+// what Compute and Check return; the test then compares every record with that table.
 type lab struct {
 	t       *testing.T
 	w       string
@@ -189,7 +189,7 @@ func TestContractScenarios(t *testing.T) {
 		}
 	}
 	if strings.Join(want, ",") != strings.Join(l.order, ",") {
-		t.Errorf("scenario order differs from section 7:\n test     %v\n contract %v", l.order, want)
+		t.Errorf("scenario order differs from the contract's table:\n test     %v\n contract %v", l.order, want)
 	}
 }
 
@@ -749,7 +749,7 @@ func TestGoldenPatchID(t *testing.T) {
 		t.Fatal(err)
 	}
 	if rows[0][0] != "0" || !strings.Contains(rows[0][2], golden) {
-		t.Fatalf("section 7 no longer pins %s in scenario 0: %v", golden, rows[0])
+		t.Fatalf("the contract no longer pins %s in scenario 0: %v", golden, rows[0])
 	}
 }
 

@@ -1,5 +1,5 @@
-// Package trace implements sections 3 and 4 of docs/CONTRACT-FIX-TRACEABILITY.md: an association's
-// fingerprint and its three checks against a target revision.
+// Package trace implements docs/CONTRACT-FIX-TRACEABILITY.md: an association's fingerprint and its
+// three checks against a target revision.
 package trace
 
 import (
@@ -113,7 +113,7 @@ func patchID(dir string, diff []byte) (string, error) {
 	return f[0], nil
 }
 
-// ids gives the patch-id and revert id of the diff from..to (section 3.4).
+// ids gives the patch-id and revert id of the diff from..to.
 func ids(dir, from, to string) (p, r string, err error) {
 	diff, err := git.Run(dir, nil, append(append([]string{}, git.Diff...), from, to)...)
 	if err != nil {
@@ -141,8 +141,8 @@ func ids(dir, from, to string) (p, r string, err error) {
 	return p, r, nil
 }
 
-// whole gives the whole-change ids, or empty ids when the association is not consecutive
-// (section 3.5). shas are in fingerprint order.
+// whole gives the whole-change ids, or empty ids when the association is not consecutive. shas are
+// in fingerprint order.
 func whole(dir string, shas []string, empty string) (p, r string, err error) {
 	first, last := shas[0], shas[len(shas)-1]
 	ps, err := parents(dir, first)
@@ -163,7 +163,7 @@ func whole(dir string, shas []string, empty string) (p, r string, err error) {
 	return ids(dir, base(ps, empty), last)
 }
 
-// Compute fingerprints the association given by revs in the repository at dir (section 3).
+// Compute fingerprints the association given by revs in the repository at dir.
 func Compute(dir string, revs []string) (*Fingerprint, error) {
 	if len(revs) == 0 {
 		return nil, &Refusal{Reason: "empty association"}

@@ -1,4 +1,4 @@
-// Package rules implements the evaluation rules of section 6 of docs/CONTRACT-FIX-TRACEABILITY.md.
+// Package rules implements the evaluation rules of docs/CONTRACT-FIX-TRACEABILITY.md.
 package rules
 
 import "strings"

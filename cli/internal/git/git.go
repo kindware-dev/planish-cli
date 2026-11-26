@@ -1,4 +1,4 @@
-// Package git runs git with the environment and options pinned by section 3.0 of
+// Package git runs git with the environment and options pinned by
 // docs/CONTRACT-FIX-TRACEABILITY.md, and reports every exit status.
 package git
 
