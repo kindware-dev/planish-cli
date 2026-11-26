@@ -505,12 +505,13 @@ Rows are in the lab's order; 14 and 15 are not git scenarios and are not in the 
   (git 2.39).
 - The lab builds its scenarios without the user's or the system's git config and with fixed commit
   dates: two runs print the same table, SHAs included, inside or outside another git repository.
-- The lab is the **reference implementation** of sections 3 and 4, not the CLI. The CLI does not
-  exist yet. Its release is blocked until its own test suite runs every scenario of section 7
-  against the CLI binary, in CI, with the same three results. That suite builds its repositories
-  with its own code and takes its expected results from section 7, never from the lab's functions:
-  this contract and the lab were written together, so their agreement validates the lab, not
-  either of them independently. Section 11 is tested by Planish's
+- The lab is the **reference implementation** of sections 3 and 4, not the CLI. The CLI (`cli/`,
+  Go) implements sections 3, 4 and 6; its suite (`go test ./...` in `cli/`) builds every scenario of
+  section 7 with its own code and compares with the tables of sections 6 and 7, read from this
+  file: a scenario of section 7 that the suite does not build fails it. It never uses the lab's
+  functions: this contract and the lab were written together, so their agreement validates the
+  lab, not either of them independently. CI runs the suite on Ubuntu and macOS (two git
+  versions). The CLI's release is blocked until that job passes on `main`. Section 11 is tested by Planish's
   own test suite, not by the lab.
 - A rule is tested by a scenario that fails without it, checked by running the lab on a copy with
   the rule removed (audits of 25 and 26 Nov 2026):
@@ -562,6 +563,15 @@ Rows are in the lab's order; 14 and 15 are not git scenarios and are not in the 
     other than `-U0` and `--text`: the plumbing of git 2.39 and 2.50 already ignores the configs
     they guard against, and the lab exports `GIT_CONFIG_NOSYSTEM` and `GIT_CONFIG_GLOBAL` itself.
     They pin the result against other git versions.
+- The CLI's mutation pass (26 Nov 2026, Debian 12, git 2.39): `gremlins` v0.5.0, then every position
+  it could not see (switch cases, a package without its own tests) mutated by hand and run against
+  the whole suite: 188 killed, 6 survivors, none changing a result:
+  - the status of a pipe that could not be created (-1 or 1): not reproducible without injecting
+    the failure;
+  - a git error while fingerprinting again in section 4.5 read as a mismatch (twice): both are
+    `impossible`, as for the lab;
+  - the SHA tie-break between commits with no ancestry relation (twice): section 3.2, no result
+    depends on that order.
 - A new scenario is added to the lab and to section 7 before any rule changes. Expected results are
   written from the rules, then confirmed by running git; a mismatch is investigated, never
   "fixed" by editing the expectation alone (so far the expectation was wrong for 11 and 20).
