@@ -686,3 +686,12 @@ Done, and the MCP tool `reply_to_tester` keep working as they do: asking is the 
 of them, with its evidence. When a member asks while the conditions are not met, the reply card
 shows the report's current result (`not met` or `undetermined`, with its reason); it never blocks
 the reply.
+
+### 11.6 Turned on per app
+
+Decision of 27 Nov 2026. Deployment tracking is off for every app until a workspace admin turns it
+on in the app's settings. While it is off, the report page shows neither the fix card nor the
+suggestion, the page's association actions answer 404, and every `/v1` traceability endpoint
+refuses with `traceability_disabled` (403); `planish deploy` then only warns, unless `--strict`.
+Turning it off keeps the declarations, associations, deployments and results; turning it back on
+shows them again, unchanged.
