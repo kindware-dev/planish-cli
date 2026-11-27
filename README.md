@@ -16,27 +16,34 @@ After your deployment step, in a job with a full checkout:
   with:
     fetch-depth: 0
 # … your deployment …
-- uses: kindware-dev/planish-cli@v0
+- uses: kindware-dev/planish-cli@v0.1.0
   with:
+    version: v0.1.0
     environment: staging
+    repository: web          # the name declared in Planish
   env:
     PLANISH_URL: ${{ vars.PLANISH_URL }}
     PLANISH_CI_KEY: ${{ secrets.PLANISH_CI_KEY }}
 ```
 
-Inputs: `environment` (required), `repository` (defaults to the repository's name), `revision`
+Inputs: `environment` (required), `repository` (the name declared in Planish; defaults to the
+GitHub repository's name), `revision`
 (defaults to `github.sha`), `delivery-id`, `clone`, `version`, `strict`. Planish unreachable or
 refusing never fails the job unless `strict: true`.
 
 ## Other CIs and your machine
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kindware-dev/planish-cli/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/kindware-dev/planish-cli/v0.1.0/install.sh | sh -s v0.1.0
 ```
 
-installs the latest release in `~/.local/bin` after checking it against the release's
-`checksums.txt` (`sh install.sh v0.1.0 /usr/local/bin` for a given version and directory). Or, with
-Go: `go install github.com/kindware-dev/planish-cli/cli/cmd/planish@latest`.
+installs that release in `~/.local/bin` after checking it against the release's `checksums.txt`
+(`sh install.sh v0.1.0 /usr/local/bin` for another directory; `latest` instead of a version takes
+the newest). Pin a version in CI, so a new release never changes a pipeline by itself. Or, with Go:
+`go install github.com/kindware-dev/planish-cli/cli/cmd/planish@v0.1.0`.
+
+In every CI: a full clone (the checks need the history), `PLANISH_URL`, and `PLANISH_CI_KEY` in the
+CI's secret variables. The repository and environment names are the ones declared in Planish.
 
 GitLab CI:
 
@@ -45,13 +52,42 @@ planish:
   stage: deploy
   variables: { GIT_DEPTH: 0 }
   script:
-    - curl -fsSL https://raw.githubusercontent.com/kindware-dev/planish-cli/main/install.sh | sh
+    - curl -fsSL https://raw.githubusercontent.com/kindware-dev/planish-cli/v0.1.0/install.sh | sh -s v0.1.0
     - ~/.local/bin/planish deploy --environment staging --delivery-id "$CI_PIPELINE_ID-$CI_JOB_ID"
-        --revision "$CI_PROJECT_NAME=$CI_COMMIT_SHA" --ci-provider gitlab --run "$CI_JOB_URL"
+        --revision "web=$CI_COMMIT_SHA" --ci-provider gitlab --run "$CI_JOB_URL"
 ```
 
-Bitbucket Pipelines: the same two commands, with `$BITBUCKET_BUILD_NUMBER` and `$BITBUCKET_COMMIT`
-(set `clone: depth: full`).
+Bitbucket Pipelines, a step to add after the deployment step of the pipeline that deploys (a
+branch, a tag or a `custom` one):
+
+```yaml
+- step:
+    name: Planish
+    clone:
+      depth: full
+    script:
+      - curl -fsSL https://raw.githubusercontent.com/kindware-dev/planish-cli/v0.1.0/install.sh | sh -s v0.1.0
+      - ~/.local/bin/planish deploy --environment staging
+          --delivery-id "$BITBUCKET_BUILD_NUMBER-$BITBUCKET_STEP_UUID"
+          --revision "web=$BITBUCKET_COMMIT" --ci-provider bitbucket
+```
+
+`PLANISH_URL` and `PLANISH_CI_KEY` (secured) as repository variables.
+
+### What `planish deploy` prints
+
+```json
+{"delivery_id": "412-1", "created": true, "checked": 2, "repositories_without_clone": null, "sent": 2, "refused": null}
+```
+
+| | |
+|---|---|
+| `created` | `true`: a new deployment; `false`: this delivery id was already received, nothing changes |
+| `checked` | associations of the app's reports checked with git against what was deployed |
+| `repositories_without_clone` | deployed repositories with associations but no `--clone` here: not checked |
+| `sent` | results Planish accepted |
+| `refused` | results Planish refused, with the reason (for example an association edited meanwhile) |
+| `error` | only when Planish could not be reached or refused the deployment; the command still exits 0 unless `--strict` |
 
 ## Commands
 

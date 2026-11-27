@@ -6,7 +6,8 @@ whether the git traceability conditions are met.
 
 ## Install
 
-Until releases exist, build from this repository (Go 1.25 or later):
+Released builds: see `publish/README.md` (the public README), `install.sh` with a pinned version.
+From this repository (Go 1.25 or later):
 
 ```bash
 cd cli && go build -o planish ./cmd/planish
